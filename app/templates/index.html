@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Django User System</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #7ff3d6;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(58, 45, 45, 0.08);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        h2, h3, h4 { 
+            color: #343b46; margin-top: 0; 
+        }
+
+        label {
+            display: block;
+            text-align: left;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #546883;
+            margin-bottom: 5px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #dddfe2;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: background 0.2s;
+            margin-bottom: 10px;
+        }
+
+        .btn-update {
+            background-color: #71af61; color: white; 
+        }
+        .btn-update:hover  {
+             background-color: #1f5814;
+         }
+        
+        .btn-security {
+             background-color: #23b97b; color: white;
+             }
+        .btn-security:hover 
+        { background-color: #228165; 
+        }
+
+        .btn-logout { 
+            background-color: #8f2f3f; color: white; margin-top: 10px; }
+
+        .btn-cancel { 
+            background-color: #e4e6eb;
+            color: #4b4f56; }
+            
+        #user-pic {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin: 0 auto 15px;
+            border: 3px solid #d8baba;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            display: block;
+        }
+
+        .profile-info-group {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .value-text {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #232830;
+            display: block;
+        }
+
+        .hidden { display: none !important; }
+        hr { border: 0; border-top: 1px solid #eee; margin: 20px 0; }
+
+        dashboard-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1fr 2fr; /* Sidebar for profile, main for content */
+    gap: 30px;
+}
+
+/* Enhanced Blog Card */
+.post-card {
+    background: white;
+    padding: 25px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    transition: transform 0.2s;
+}
+.post-card:hover {
+    transform: translateY(-5px);
+}
+
+/* Gallery Grid */
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
+}
+.gallery-item img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+    </style>
+</head>
+<body>
+
+    <h2 style="color: #3b2958; margin-bottom: 20px;">Profile Management</h2>
+
+    <div id="auth-section" class="card">
+        <h3>Welcome</h3>
+        <input type="text" id="username" placeholder="Username">
+        <input type="password" id="password" placeholder="Password">
+        <button class="btn-update" onclick="handleAuth('/signup/')">SignUp</button>
+        <button class="btn-security" onclick="handleAuth('/login/')">Login</button>
+    </div>
+
+    <div id="profile-section" class="card hidden">
+        
+        <div id="profile-display">
+            <img id="user-pic" src="" alt="Profile Photo" style="display:none;">
+            <h3 id="display-name">Hello!</h3>
+            
+            <div class="profile-info-group">
+                <label>Email Address</label>
+                <span class="value-text" id="display-email">Not provided</span>
+            </div>
+
+            <button class="btn-update" onclick="toggleEdit(true)">Edit Profile</button>
+        </div>
+
+        <div id="profile-edit" class="hidden">
+            <h3>Update Profile</h3>
+            <label>Full Name</label>
+            <input type="text" id="new-username">
+            
+            <label>Email Address</label>
+            <input type="email" id="new-email">
+            
+            <label>Profile Picture</label>
+            <input type="file" id="profile-pic-file">
+            
+            <button class="btn-update" onclick="updateProfile()">Save Changes</button>
+            <button class="btn-cancel" onclick="toggleEdit(false)">Cancel</button>
+        </div>
+
+        <hr>
+
+        <div id="security-section">
+            <button class="btn-security" id="sec-toggle-btn" onclick="toggleSecurity(true)">Password & Security</button>
+            
+            <div id="password-form" class="hidden">
+                <h4>Change Password</h4>
+                <input type="password" id="old-password" placeholder="Current Password">
+                <input type="password" id="new-password" placeholder="New Password">
+                <button class="btn-security" onclick="changePassword()">Update Password</button>
+                <button class="btn-cancel" onclick="toggleSecurity(false)">Close Security</button>
+            </div>
+        </div>
+
+        <button class="btn-logout" onclick="handleLogout()">Logout</button>
+    </div>
+
+    
+
+    <script>
+        function toggleEdit(isEditing) {
+            document.getElementById('profile-display').classList.toggle('hidden', isEditing);
+            document.getElementById('profile-edit').classList.toggle('hidden', !isEditing);
+        }
+
+        function toggleSecurity(isShowing) {
+            document.getElementById('password-form').classList.toggle('hidden', !isShowing);
+            document.getElementById('sec-toggle-btn').classList.toggle('hidden', isShowing);
+        }
+
+        async function handleAuth(url) {
+            const data = {
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value
+            };
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            if (response.ok) {
+                alert(result.message);
+                if (url.includes('login')) showProfile();
+            } else {
+                alert(result.error || "Authentication failed");
+            }
+        }
+
+     
+        async function showProfile() {
+            const response = await fetch('/profile/');
+            if (response.ok) {
+                const data = await response.json();
+                
+             
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('profile-section').classList.remove('hidden');
+
+              
+                document.getElementById('display-name').innerText = `Hi ${data.username}`;
+                document.getElementById('display-email').innerText = data.email || 'No email set';
+
+                document.getElementById('new-username').value = data.username;
+                document.getElementById('new-email').value = data.email || '';
+
+                if (data.profile_pic) {
+                    const img = document.getElementById('user-pic');
+                    img.src = data.profile_pic + "?t=" + new Date().getTime();
+                    img.style.display = 'block';
+                }
+                
+                toggleEdit(false);
+                toggleSecurity(false);
+            }
+        }
+
+      
+        async function updateProfile() {
+            const formData = new FormData();
+            formData.append('username', document.getElementById('new-username').value);
+            formData.append('email', document.getElementById('new-email').value);
+            
+            const fileField = document.getElementById('profile-pic-file');
+            if (fileField.files[0]) formData.append('profile_pic', fileField.files[0]);
+
+            const response = await fetch('/profile/', {
+                method: 'POST',
+                body: formData
+            });
+            const result = await response.json();
+            alert(result.message || result.error);
+            showProfile(); 
+        }
+
+        async function changePassword() {
+            const data = {
+                old_password: document.getElementById('old-password').value,
+                new_password: document.getElementById('new-password').value
+            };
+            const response = await fetch('/change_password/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+            alert(result.message || result.error);
+            if(response.ok) toggleSecurity(false);
+        }
+
+        function handleLogout() {
+            alert("LoggedOut Successfully")
+            fetch('/logout/', {method: 'POST'}).then(() => location.reload());
+            
+        }
+    </script>
+</body>
+</html>

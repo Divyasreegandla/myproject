@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Comments & Activity</title>
+    <style>
+        body{ 
+            font-family: Arial, 
+            sans-serif; 
+            background-color: #bbe2d5;
+            margin: 0; 
+            padding: 10px; 
+        }
+    
+        .container{
+            display: flex; 
+            gap: 20px; 
+            max-width: 1000px; 
+            margin: auto;
+        }
+        
+        .card{ 
+            background: white; 
+            padding: 20px; 
+            border-radius: 8px; 
+            border: 1px solid #ddd; 
+            box-shadow: 0 2px 5px rgba(58, 49, 49, 0.1); }
+        
+        .main-section{ 
+            flex: 2; 
+        }
+        .side-section{ 
+            flex: 1; 
+        }
+
+        textarea{ 
+            width: 100%; 
+            border: 1px solid #d3c1c1; 
+            padding: 10px; 
+            border-radius: 4px; 
+            box-sizing: border-box; 
+        }
+        button{ 
+            background-color: #187e2f; 
+            color: white; 
+            border: none; 
+            padding: 10px 15px; 
+            border-radius: 4px; 
+            cursor: pointer; 
+            margin-top: 10px; 
+        }
+        button:hover{ 
+            background-color: #218838; 
+        }
+
+        .comment-item{ 
+            border-bottom: 1px solid #eee; 
+            padding: 10px 0; 
+        }
+        .comment-item:last-child{ 
+            border: none; 
+        }
+        .author{ 
+            font-weight: bold; rgb(58, 99, 146)
+            color: #5c99da; 
+        }
+        .activity-text{ 
+            font-size: 0.9em; 
+            color: #666; 
+        }
+    </style>
+</head>
+<body>
+
+    <h1 style="text-align: center;">Comments & Activity</h1>
+
+    <div class="container">
+        <div class="main-section card">
+            <h2>Comments</h2>
+            
+            <form id="commentForm">
+                <input type="number" 
+                       id="postId" 
+                       value="1" 
+                       style="width: 50px; 
+                       margin-bottom: 10px;"> <small>Post ID</small>
+                <textarea id="commentBox" placeholder="Type your comment..."></textarea>
+                <button type="submit">Post Comment</button>
+            </form>
+
+            <hr>
+
+            <input type="text" 
+                   id="search" 
+                   placeholder="Search comments..." 
+                   onkeyup="fetchComments()" 
+                   style="width: 100%; 
+                   padding: 5px; 
+                   margin-bottom: 10px;">
+            
+            <div id="commentList">
+                </div>
+        </div>
+
+        <div class="side-section card">
+            <h3>Recent Activity</h3>
+            <div id="activityFeed">
+                </div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchComments() {
+            const query = document.getElementById('search').value;
+            const response = await fetch(`/api/comments/?search=${query}`);
+            const data = await response.json();
+            
+            const list = document.getElementById('commentList');
+            list.innerHTML = data.results.map(c => `
+                <div class="comment-item">
+                    <div class="author">${c.author_name}</div>
+                    <div>${c.content}</div>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('commentForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const content = document.getElementById('commentBox').value;
+        const postId = parseInt(document.getElementById('postId').value); // Ensure it's a number
+
+        if (!content) {
+            alert("Comment cannot be empty");
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/comments/', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken') 
+                },
+                body: JSON.stringify({ 
+                    post: postId, 
+                    content: content 
+                })
+            });
+
+            if (res.ok) {
+                document.getElementById('commentBox').value = '';
+                fetchComments(); 
+                fetchActivity(); 
+            } else {
+                const errorData = await res.json();
+                console.error("Server Error:", errorData);
+                alert("Failed to post: " + JSON.stringify(errorData));
+            }
+        } catch (err) {
+            console.error("Network Error:", err);
+        }
+    };
+
+        async function fetchActivity() {
+            const res = await fetch('/api/activities/');
+            const data = await res.json();
+            document.getElementById('activityFeed').innerHTML = data.results.map(a => `
+                <p class="activity-text"><b>${a.user}</b> ${a.action_type.toLowerCase()}ed on #${a.target_id}</p>
+            `).join('');
+        }
+
+        function getCookie(name) {
+            let value = "; " + document.cookie;
+            let parts = value.split("; " + name + "=");
+            if (parts.length == 2) return parts.pop().split(";").shift();
+        }
+        async function sendComment() {
+            const response = await fetch('/api/comments/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                post: 1, 
+                content: "This is a simple comment."
+            })
+        });
+
+        if (response.ok) {
+            console.log("Success!");
+            loadComments(); 
+        } else {
+            console.log("Failed. Check if you are logged in.");
+        }
+    }
+
+        fetchComments();
+        fetchActivity();
+    </script>
+</body>
+</html>

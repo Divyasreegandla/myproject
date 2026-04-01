@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Django Blog</title>
+    <style>
+        body{
+            font-family: Arial, 
+            sans-serif; 
+            margin: 40px; 
+            background: #ebe7e7; 
+        }
+        .post-card{
+            background: white; 
+            padding: 20px; 
+            margin-bottom: 20px; 
+            border-radius: 8px; 
+            shadow: 0 2px 5px rgba(0,0,0,0.1); 
+        }
+        .author{ 
+            color: #888; 
+            font-size: 0.9em; 
+        }
+        .btn{ 
+            background: #007bff; 
+            color: white; 
+            padding: 10px 15px; 
+            text-decoration: none; 
+            border-radius: 5px; 
+        }
+    </style>
+</head>
+<body>
+    <h1>Blog Posts</h1>
+    <a href="/gallery/" class="btn">View Image Gallery</a>
+    <hr>
+    {% for post in posts %}
+        <div class="post-card">
+            <h2>{{post.title}}</h2>
+            <p class="author">By{{post.author.username}} on {{post.created_at}}</p>
+            <p>{{post.content|truncatewords:30}}</p>
+        </div>
+    {% empty %}
+        <p>No posts yet.</p>
+    {% endfor %}
+</body>
+</html>
